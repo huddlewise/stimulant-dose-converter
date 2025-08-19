@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADHD Stimulant Dose Converter</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-100 to-indigo-200 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">ADHD Stimulant Dose Converter</h1>
+        <p class="text-sm text-center text-gray-600 mb-4">
+            (Methylphenidate & Amphetamine-based formulations)
+        </p>
+
+        <!-- New Description Section -->
+        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-6">
+            <h2 class="text-lg font-semibold text-gray-700 mb-2">About This Tool</h2>
+            <p class="text-sm text-gray-600 leading-relaxed">
+                This tool provides **approximate dose equivalencies** for common ADHD stimulant medications available in New Zealand. It can help estimate equivalent doses when considering switching between different formulations or simplifying a patient's current combination regimen to a single, once-daily extended-release medication.
+            </p>
+            <p class="text-sm text-gray-600 leading-relaxed mt-2">
+                **It is crucial to understand that these conversions are estimates only.** Individual patient response to stimulants is highly variable due to differences in metabolism, genetics, and clinical presentation.
+            </p>
+        </div>
+        <!-- End New Description Section -->
+
+        <div class="mb-6">
+            <label class="block text-gray-700 text-sm font-semibold mb-2">
+                Current Stimulant Regimen:
+            </label>
+            <div id="medicationInputs" class="space-y-4">
+                <!-- Initial medication input row will be added by JS -->
+            </div>
+            <button id="addMedicationButton"
+                    class="mt-4 w-full bg-green-500 text-white py-2 px-4 rounded-lg shadow-md hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition duration-200">
+                Add Another Medication
+            </button>
+        </div>
+
+        <button id="convertButton"
+                class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 transform hover:scale-105">
+            Convert Regimen
+        </button>
+
+        <div id="results" class="mt-8 p-6 bg-blue-50 rounded-lg border border-blue-200 shadow-inner hidden">
+            <h2 class="text-xl font-semibold text-blue-800 mb-4">Approximate Equivalent Doses (Single Formulations):</h2>
+            <div id="irResult" class="mb-2 text-gray-800"></div>
+            <div id="concertaResult" class="mb-2 text-gray-800"></div>
+            <div id="ritalinLAResult" class="mb-2 text-gray-800"></div>
+            <div id="rubifenSRResult" class="mb-2 text-gray-800"></div>
+            <div id="dexamfetamineResult" class="mb-2 text-gray-800"></div>
+            <div id="vyvanseResult" class="mb-2 text-gray-800"></div>
+        </div>
+
+        <div id="errorMessage" class="mt-4 text-red-600 text-center font-medium hidden">
+            Please add at least one medication and ensure all fields have valid doses.
+        </div>
+
+        <!-- Enhanced Medicolegal Disclaimer -->
+        <p class="text-xs text-gray-700 mt-8 text-center leading-relaxed p-2 bg-yellow-50 rounded-lg border border-yellow-200">
+            <strong class="text-red-700">CRITICAL MEDICAL DISCLAIMER:</strong><br>
+            This tool is provided for **informational and educational purposes only** and is intended for use by qualified healthcare professionals as an aid in clinical decision-making. It is based on commonly accepted approximate dose equivalencies and available New Zealand medication strengths.
+            <br><br>
+            **This tool does NOT constitute medical advice, diagnosis, or treatment.**
+            <br>
+            **It is NOT a substitute for independent professional medical judgment.**
+            <br><br>
+            **Key Considerations:**
+            <ul class="list-disc list-inside text-left mt-2 space-y-1">
+                <li>**Individual Patient Variability:** Patient response to stimulant medications is highly individual. Pharmacokinetics (how the body processes the drug), metabolism, genetics, comorbidities, and concomitant medications can significantly alter a patient's response to a specific dose or formulation.</li>
+                <li>**Class Differences:** Methylphenidate and Amphetamine are distinct classes of stimulants. Conversions between these classes (e.g., from a Methylphenidate-based regimen to an Amphetamine-based one, or vice-versa) are particularly complex and should **ONLY** be performed under direct, experienced medical supervision with careful titration and monitoring.</li>
+                <li>**Titration & Monitoring:** Any change in stimulant medication or dose requires careful clinical titration and ongoing monitoring for efficacy, side effects, and patient well-being.</li>
+                <li>**Clinician Discretion:** The prescribing clinician retains full discretion and responsibility for all prescribing decisions. The choice of medication, dose, and regimen must always be based on a comprehensive assessment of the individual patient's clinical presentation, medical history, comorbidities, and all other relevant factors of a specific case.</li>
+                <li>**Off-Label Use:** This tool does not endorse or guide off-label use of medications.</li>
+            </ul>
+            <br>
+            **By using this tool, you acknowledge and agree that you are solely responsible for all clinical decisions and patient care. The developer and provider of this tool assume no liability for any adverse outcomes resulting from its use.**
+        </p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const medicationInputsContainer = document.getElementById('medicationInputs');
+            const addMedicationButton = document.getElementById('addMedicationButton');
+            const convertButton = document.getElementById('convertButton');
+            const resultsDiv = document.getElementById('results');
+            const irResult = document.getElementById('irResult');
+            const concertaResult = document.getElementById('concertaResult');
+            const ritalinLAResult = document.getElementById('ritalinLAResult');
+            const rubifenSRResult = document.getElementById('rubifenSRResult');
+            const dexamfetamineResult = document.getElementById('dexamfetamineResult');
+            const vyvanseResult = document.getElementById('vyvanseResult');
+            const errorMessage = document.getElementById('errorMessage');
+
+            // Define available strengths for each formulation in NZ (from NZF and general knowledge)
+            const availableStrengths = {
+                'methylphenidateIR': [5, 10, 20], // Ritalin/Rubifen IR tablets
+                'concerta': [18, 27, 36, 54], // Concerta/Methylphenidate Extended Release (Teva) tablets
+                'ritalinLA': [10, 20, 30, 40, 60], // Ritalin LA/Rubifen LA capsules
+                'rubifenSR': [20], // Rubifen SR tablets (only 20mg explicitly in NZF excerpt)
+                'dexamfetamine': [5], // Common Dexamfetamine tablet strength in NZ
+                'vyvanse': [20, 30, 40, 50, 60, 70] // Standard Vyvanse capsule strengths
+            };
+
+            // Helper function to suggest tablet/capsule combinations
+            function getSuggestedTablets(formulationType, targetDose) {
+                const strengths = availableStrengths[formulationType];
+                if (!strengths || strengths.length === 0) {
+                    return ' (Strengths not specified or available for suggestions)';
+                }
+
+                targetDose = parseFloat(targetDose.toFixed(1)); // Round to 1 decimal place for consistency
+
+                // Check for exact match with single tablet
+                if (strengths.includes(targetDose)) {
+                    return ` (e.g., ${targetDose}mg tablet/capsule)`;
+                }
+
+                let suggestions = [];
+
+                // Try to find closest single tablet if within reasonable range
+                let closestSingleTablet = null;
+                let minDiffSingle = Infinity;
+                for (const s of strengths) {
+                    const diff = Math.abs(s - targetDose);
+                    if (diff < minDiffSingle) {
+                        minDiffSingle = diff;
+                        closestSingleTablet = s;
+                    }
+                }
+                // If the closest single tablet is very close (e.g., within 1-2mg for smaller doses, or 5% for larger)
+                if (closestSingleTablet !== null && (minDiffSingle <= 2 || (minDiffSingle / targetDose) <= 0.05)) {
+                     suggestions.push(`approx. ${closestSingleTablet}mg`);
+                }
+
+                // Check for combinations of two tablets/capsules (only practical for certain scenarios)
+                const twoTabletCombinations = new Set();
+                for (let i = 0; i < strengths.length; i++) {
+                    for (let j = i; j < strengths.length; j++) {
+                        const sum = strengths[i] + strengths[j];
+                        if (Math.abs(sum - targetDose) < 0.5) {
+                            if (strengths[i] === strengths[j]) {
+                                twoTabletCombinations.add(`${strengths[i]}mg x2`);
+                            } else {
+                                twoTabletCombinations.add(`${strengths[i]}mg + ${strengths[j]}mg`);
+                            }
+                        }
+                    }
+                }
+                const sortedCombinations = [...twoTabletCombinations].sort((a, b) => {
+                    const valA = parseFloat(a);
+                    const valB = parseFloat(b);
+                    if (!isNaN(valA) && !isNaN(valB)) return valA - valB;
+                    return a.localeCompare(b);
+                }).slice(0, 2);
+
+                if (sortedCombinations.length > 0) {
+                    suggestions.push(...sortedCombinations);
+                }
+
+                if (suggestions.length > 0) {
+                    return ` (e.g., ${suggestions.join(' or ')})`;
+                } else if (closestSingleTablet !== null) {
+                    return ` (e.g., consider ${closestSingleTablet}mg tablet/capsule, or discuss further options)`;
+                }
+
+                return ' (No direct commercial strength or simple combination readily available)';
+            }
+
+
+            // Define approximate equivalency map based on total daily Methylphenidate IR dose
+            // Conversions are based on common clinical practice and Psychiatric Times article, rounded for practical use.
+            const equivalencyMap = {
+                5: { // Derived from 10mg IR -> 18mg Concerta ratio
+                    methylphenidateIR: { dose: 5, freq: '2-3 times daily' },
+                    concerta: { dose: 9, freq: 'once daily' }, // 18 * (5/10) = 9
+                    ritalinLA: { dose: 5, freq: 'once daily' }, // Calculated from 10mg LA for 10mg IR
+                    rubifenSR: { dose: 5, freq: 'once daily' }, // Calculated from 10mg SR for 10mg IR
+                    dexamfetamine: { dose: 2.5, freq: '2-3 times daily' },
+                    vyvanse: { dose: 10, freq: 'once daily' }
+                },
+                7.5: { // Derived from 10mg IR -> 18mg Concerta ratio
+                    methylphenidateIR: { dose: 7.5, freq: '2-3 times daily' },
+                    concerta: { dose: 13.5, freq: 'once daily' }, // 18 * (7.5/10) = 13.5
+                    ritalinLA: { dose: 7.5, freq: 'once daily' }, // Calculated from 15mg LA for 15mg IR
+                    rubifenSR: { dose: 7.5, freq: 'once daily' }, // Calculated from 15mg SR for 15mg IR
+                    dexamfetamine: { dose: 3.75, freq: '2-3 times daily' },
+                    vyvanse: { dose: 20, freq: 'once daily' }
+                },
+                10: { // Direct from P.T. 5mg BID/TID to 18mg Concerta (interpreting 5mg BID/TID as 10mg total daily)
+                    methylphenidateIR: { dose: 10, freq: '2-3 times daily' },
+                    concerta: { dose: 18, freq: 'once daily' },
+                    ritalinLA: { dose: 10, freq: 'once daily' },
+                    rubifenSR: { dose: 10, freq: 'once daily' },
+                    dexamfetamine: { dose: 5, freq: '2-3 times daily' },
+                    vyvanse: { dose: 20, freq: 'once daily' }
+                },
+                15: { // Within NEPHO's "5 mg BID or TID (IR)" range for 18mg Concerta, or a step up
+                    methylphenidateIR: { dose: 15, freq: '2-3 times daily' },
+                    concerta: { dose: 27, freq: 'once daily' }, // 36 * (15/20) = 27
+                    ritalinLA: { dose: 15, freq: 'once daily' },
+                    rubifenSR: { dose: 15, freq: 'once daily' },
+                    dexamfetamine: { dose: 7.5, freq: '2-3 times daily' },
+                    vyvanse: { dose: 30, freq: 'once daily' }
+                },
+                20: { // Direct from P.T. 10mg BID/TID to 36mg Concerta (interpreting 10mg BID/TID as 20mg total daily)
+                    methylphenidateIR: { dose: 20, freq: '2-3 times daily' },
+                    concerta: { dose: 36, freq: 'once daily' },
+                    ritalinLA: { dose: 20, freq: 'once daily' },
+                    rubifenSR: { dose: 20, freq: 'once daily' },
+                    dexamfetamine: { dose: 10, freq: '2-3 times daily' },
+                    vyvanse: { dose: 30, freq: 'once daily' }
+                },
+                30: { // Direct from P.T. 15mg BID/TID to 54mg Concerta (interpreting 15mg BID/TID as 30mg total daily)
+                    methylphenidateIR: { dose: 30, freq: 'once daily' }, // Adjusted to once daily for simplicity in this map
+                    concerta: { dose: 54, freq: 'once daily' },
+                    ritalinLA: { dose: 30, freq: 'once daily' },
+                    rubifenSR: { dose: 30, freq: 'once daily' },
+                    dexamfetamine: { dose: 15, freq: '2-3 times daily' },
+                    vyvanse: { dose: 40, freq: 'once daily' }
+                },
+                40: { // Direct from P.T. 20mg BID/TID to 72mg Concerta (interpreting 20mg BID/TID as 40mg total daily)
+                    methylphenidateIR: { dose: 40, freq: '2-3 times daily' },
+                    concerta: { dose: 72, freq: 'once daily' },
+                    ritalinLA: { dose: 40, freq: 'once daily' },
+                    rubifenSR: { dose: 40, freq: 'once daily' },
+                    dexamfetamine: { dose: 20, freq: '2-3 times daily' },
+                    vyvanse: { dose: 50, freq: 'once daily' }
+                },
+                50: { // Extrapolated from ratios
+                    methylphenidateIR: { dose: 50, freq: '2-3 times daily' },
+                    concerta: { dose: 90, freq: 'once daily' }, // 72 * (50/40) = 90
+                    ritalinLA: { dose: 50, freq: 'once daily' },
+                    rubifenSR: { dose: 50, freq: 'once daily' },
+                    dexamfetamine: { dose: 25, freq: '2-3 times daily' },
+                    vyvanse: { dose: 60, freq: 'once daily' }
+                },
+                60: { // Extrapolated from ratios (Max for IR is 60mg daily in NZF)
+                    methylphenidateIR: { dose: 60, freq: '2-3 times daily' },
+                    concerta: { dose: 108, freq: 'once daily' }, // 72 * (60/40) = 108
+                    ritalinLA: { dose: 60, freq: 'once daily' },
+                    rubifenSR: { dose: 60, freq: 'once daily' },
+                    dexamfetamine: { dose: 30, freq: '2-3 times daily' },
+                    vyvanse: { dose: 70, freq: 'once daily' }
+                }
+            };
+
+            // Map formulation values to the keys used in equivalencyMap
+            const formulationKeyMap = {
+                'IR': 'methylphenidateIR',
+                'Concerta': 'concerta',
+                'RitalinLA': 'ritalinLA',
+                'RubifenSR': 'rubifenSR',
+                'Dexamfetamine': 'dexamfetamine',
+                'Vyvanse': 'vyvanse'
+            };
+
+            // Helper function to create a new medication input row
+            function createMedicationInputRow() {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex items-center space-x-2 mb-2';
+
+                const select = document.createElement('select');
+                select.className = 'block w-1/2 px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 bg-gray-50';
+                select.innerHTML = `
+                    <option value="">-- Select --</option>
+                    <optgroup label="Methylphenidate-based">
+                        <option value="IR">Ritalin IR</option>
+                        <option value="Concerta">Concerta</option>
+                        <option value="RitalinLA">Ritalin LA</option>
+                        <option value="RubifenSR">Rubifen SR</option>
+                    </optgroup>
+                    <optgroup label="Amphetamine-based">
+                        <option value="Dexamfetamine">Dexamfetamine</option>
+                        <option value="Vyvanse">Vyvanse</option>
+                    </optgroup>
+                `;
+
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.placeholder = 'Dose (mg)';
+                input.className = 'block w-1/4 px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 bg-gray-50';
+                input.min = '1';
+                input.step = '0.5';
+
+                const removeButton = document.createElement('button');
+                removeButton.textContent = 'Remove';
+                removeButton.className = 'w-1/4 bg-red-500 text-white py-2 px-3 rounded-lg shadow-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition duration-200';
+                removeButton.onclick = () => {
+                    rowDiv.remove();
+                    // Re-evaluate if there are any inputs left after removal
+                    if (medicationInputsContainer.children.length === 0) {
+                        errorMessage.textContent = 'Please add at least one medication to convert.';
+                        errorMessage.classList.remove('hidden');
+                        convertButton.disabled = true; // Disable convert button if no inputs
+                    }
+                };
+
+                rowDiv.appendChild(select);
+                rowDiv.appendChild(input);
+                rowDiv.appendChild(removeButton);
+                medicationInputsContainer.appendChild(rowDiv);
+                convertButton.disabled = false; // Enable convert button when a row is added
+            }
+
+            // Add initial row on load
+            createMedicationInputRow();
+
+            addMedicationButton.addEventListener('click', createMedicationInputRow);
+
+            convertButton.addEventListener('click', () => {
+                // Reset results and error message
+                resultsDiv.classList.add('hidden');
+                errorMessage.classList.add('hidden');
+                errorMessage.classList.remove('text-orange-700'); // Remove warning styling
+                irResult.innerHTML = '';
+                concertaResult.innerHTML = '';
+                ritalinLAResult.innerHTML = '';
+                rubifenSRResult.innerHTML = '';
+                dexamfetamineResult.innerHTML = '';
+                vyvanseResult.innerHTML = '';
+
+                const medicationRows = medicationInputsContainer.querySelectorAll('.flex.items-center.space-x-2');
+                let totalMethylphenidateIREquivalent = 0;
+                let hasInvalidInputInRow = false; // Flag to track if any row has invalid input
+                let classMismatchWarning = false; // Flag for different classes
+
+                if (medicationRows.length === 0) {
+                    errorMessage.textContent = 'Please add at least one medication to convert.';
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+
+                let firstMedicationClass = null; // To check for class consistency
+
+                medicationRows.forEach(row => {
+                    const select = row.querySelector('select');
+                    const input = row.querySelector('input[type="number"]');
+
+                    const formulation = select.value;
+                    const dose = parseFloat(input.value);
+
+                    if (!formulation || isNaN(dose) || dose <= 0) {
+                        hasInvalidInputInRow = true;
+                        return; // Skip this row, error will be handled after loop
+                    }
+
+                    const formKey = formulationKeyMap[formulation];
+                    let currentMedicationClass;
+                    if (['methylphenidateIR', 'concerta', 'ritalinLA', 'rubifenSR'].includes(formKey)) {
+                        currentMedicationClass = 'methylphenidate';
+                    } else if (['dexamfetamine', 'vyvanse'].includes(formKey)) {
+                        currentMedicationClass = 'amphetamine';
+                    }
+
+                    if (firstMedicationClass === null) {
+                        firstMedicationClass = currentMedicationClass;
+                    } else if (firstMedicationClass !== currentMedicationClass) {
+                        classMismatchWarning = true;
+                    }
+
+                    let irEquivalentForThisRow = 0;
+
+                    // Convert each component's dose to its Methylphenidate IR equivalent
+                    if (formulation === 'IR') {
+                        irEquivalentForThisRow = dose;
+                    } else if (formulation === 'Concerta') {
+                        irEquivalentForThisRow = Math.round((dose / 1.8) * 10) / 10; // Concerta to MPH IR: Concerta dose / 1.8 (approx)
+                    } else if (formulation === 'RitalinLA' || formulation === 'RubifenSR') {
+                        irEquivalentForThisRow = dose; // Ritalin LA/Rubifen SR to MPH IR: roughly 1:1 total daily dose
+                    } else if (formulation === 'Dexamfetamine') {
+                        irEquivalentForThisRow = dose * 2; // Dexamfetamine to MPH IR: Dex dose * 2 (approx)
+                    } else if (formulation === 'Vyvanse') {
+                        irEquivalentForThisRow = Math.round((dose * 0.8) * 10) / 10; // Vyvanse to MPH IR: Vyvanse * 0.8 (approx)
+                    }
+                    totalMethylphenidateIREquivalent += irEquivalentForThisRow;
+                });
+
+                if (hasInvalidInputInRow) {
+                    errorMessage.textContent = 'Please ensure all medication fields have a selected formulation and a valid dose.';
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+                
+                if (totalMethylphenidateIREquivalent === 0) {
+                    errorMessage.textContent = 'Total dose is zero. Please enter valid medication doses.';
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+
+                // Now, use the totalMethylphenidateIREquivalent to find target doses for single formulations
+                let equivalentsToDisplay = {};
+
+                // Find the closest defined IR key in our equivalencyMap
+                const definedIRKeys = Object.keys(equivalencyMap).map(Number).sort((a, b) => a - b);
+                let closestDefinedIR = null;
+                let minDiffToDefinedIR = Infinity;
+
+                for (const definedKey of definedIRKeys) {
+                    const diff = Math.abs(definedKey - totalMethylphenidateIREquivalent);
+                    if (diff < minDiffToDefinedIR) {
+                        minDiffToDefinedIR = diff;
+                        closestDefinedIR = definedKey;
+                    }
+                }
+
+                if (closestDefinedIR !== null) {
+                    const referenceEquivalents = equivalencyMap[closestDefinedIR];
+                    const ratio = totalMethylphenidateIREquivalent / closestDefinedIR;
+                    for (const key in referenceEquivalents) {
+                        equivalentsToDisplay[key] = {
+                            dose: Math.round(referenceEquivalents[key].dose * ratio * 10) / 10, // Round to one decimal place
+                            freq: referenceEquivalents[key].freq
+                        };
+                    }
+                }
+
+                if (Object.keys(equivalentsToDisplay).length > 0) {
+                    irResult.innerHTML = `Ritalin IR (Immediate-Release): Approx. ${equivalentsToDisplay.methylphenidateIR.dose} mg ${equivalentsToDisplay.methylphenidateIR.freq}` +
+                                         getSuggestedTablets('methylphenidateIR', equivalentsToDisplay.methylphenidateIR.dose);
+                    concertaResult.innerHTML = `Concerta (Extended-Release): Approx. ${equivalentsToDisplay.concerta.dose} mg ${equivalentsToDisplay.concerta.freq}` +
+                                                getSuggestedTablets('concerta', equivalentsToDisplay.concerta.dose);
+                    ritalinLAResult.innerHTML = `Ritalin LA (Extended-Release): Approx. ${equivalentsToDisplay.ritalinLA.dose} mg ${equivalentsToDisplay.ritalinLA.freq}` +
+                                                getSuggestedTablets('ritalinLA', equivalentsToDisplay.ritalinLA.dose);
+                    rubifenSRResult.innerHTML = `Rubifen SR (Sustained-Release): Approx. ${equivalentsToDisplay.rubifenSR.dose} mg ${equivalentsToDisplay.rubifenSR.freq}` +
+                                                getSuggestedTablets('rubifenSR', equivalentsToDisplay.rubifenSR.dose);
+                    dexamfetamineResult.innerHTML = `Dexamfetamine (Immediate-Release): Approx. ${equivalentsToDisplay.dexamfetamine.dose} mg ${equivalentsToDisplay.dexamfetamine.freq}` +
+                                                    getSuggestedTablets('dexamfetamine', equivalentsToDisplay.dexamfetamine.dose);
+                    vyvanseResult.innerHTML = `Vyvanse (Lisdexamfetamine): Approx. ${equivalentsToDisplay.vyvanse.dose} mg ${equivalentsToDisplay.vyvanse.freq}` +
+                                              getSuggestedTablets('vyvanse', equivalentsToDisplay.vyvanse.dose);
+
+                    if (classMismatchWarning) {
+                        errorMessage.textContent = "Warning: You've entered medications from different stimulant classes (Methylphenidate and Amphetamine). This tool provides rough approximations for cross-class conversions. Always consult a healthcare professional for precise dosing, as individual patient response can vary significantly.";
+                        errorMessage.classList.remove('hidden');
+                        errorMessage.classList.add('text-orange-700'); // Make warning stand out
+                    }
+
+                } else {
+                    errorMessage.textContent = `No approximate conversion found for the given regimen. Please consult a healthcare professional.`;
+                    errorMessage.classList.remove('hidden');
+                }
+                resultsDiv.classList.remove('hidden');
+            });
+        });
+    </script>
+</body>
+</html>
